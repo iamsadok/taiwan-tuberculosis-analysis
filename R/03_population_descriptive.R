@@ -1,0 +1,182 @@
+library(dplyr)
+library(ggplot2)
+
+#1.計算老年人口比例
+pop_analysis<-pop_all%>%
+  mutate(
+    老年人口比例=`65歲以上`/總計*100
+  )
+head(pop_analysis)
+summary(pop_analysis)
+national_age<-pop_analysis%>%
+  group_by(年份)%>%
+  summarise(
+    總人口=sum(總計),
+    老年人口=sum(`65歲以上`),
+    老年人口比例=老年人口/總人口*100
+  )
+national_age
+
+#2.全國老年人口比例趨勢圖
+p_national_age<-ggplot(
+  national_age,
+  aes(x=年份,y=老年人口比例)
+  )+
+  geom_line()+
+  geom_point()+
+  labs(
+    title="2011-2025年全國老年人口比例",
+    x="年份",
+    y="老年人口比例(%)"
+  )+
+  scale_x_continuous(
+    breaks=seq(2011,2025,by=2)
+  )+
+  theme_minimal()
+p_national_age
+ggsave(
+  filename="output/figures/national_aging_trend.png",
+  plot=p_national_age,
+  width=10,
+  height=6,
+  dpi=300
+)
+
+
+#3.2025年各縣市老年人口比例
+city_age_2025<-pop_analysis%>%
+  filter(年份==2025)%>%
+  group_by(區域別)%>%
+  summarise(
+    總人口=sum(總計),
+    老年人口=sum(`65歲以上`),
+    老年人口比例=老年人口/總人口*100
+  )%>%
+  arrange(desc(老年人口比例))
+city_age_2025
+
+#4.2025年各縣市老年人口比例長條圖
+p_city_age_2025<-ggplot(
+  city_age_2025,
+  aes(
+    x=reorder(區域別,老年人口比例),
+    y=老年人口比例
+  )
+)+
+  geom_col()+
+  coord_flip()+
+  labs(
+    title="2025年各縣市老年人口比例",
+    x="縣市",
+    y="老年人口比例(%)"
+  )+
+  theme_minimal()
+p_city_age_2025
+ggsave(
+  filename="output/figures/p_city_age_2025.png",
+  plot=p_city_age_2025,
+  width=10,
+  height=6,
+  dpi=300
+)
+
+#5.各縣市歷年老年人口比例
+city_age_trend<-pop_analysis%>%
+  group_by(年份,區域別)%>%
+  summarise(
+    總人口=sum(總計),
+    老年人口=sum(`65歲以上`),
+    老年人口比例=老年人口/總人口*100,
+    .groups="drop"
+  )
+city_age_trend
+
+#6.各縣市歷年老年人口比例趨勢圖
+p_city_age_trend<-ggplot(
+  city_age_trend,
+  aes(
+    x=年份,
+    y=老年人口比例
+  )
+)+
+  geom_line()+
+  geom_point(size=0.8)+
+  facet_wrap(~區域別)+
+  labs(
+    title="2011-2025年各縣市老年人口比例變化",
+    x="年份",
+    y="老年人口比例(%)"
+  )+
+  scale_x_continuous(
+    breaks=seq(2011,2025,by=5)
+  )+
+  theme_minimal()
+p_city_age_trend
+ggsave(
+  filename="output/figures/city_aging_trend.png",
+  plot=p_city_age_trend,
+  width=12,
+  height = 10,
+  dpi=300
+)
+
+#7.比較2011與2025年各縣市老年人口比例變化
+city_age_change<-city_age_trend%>%
+  filter(年份%in%c(2011,2025))%>%
+  select(區域別,年份,老年人口比例)%>%
+  tidyr::pivot_wider(
+    names_from=年份,
+    values_from=老年人口比例,
+    names_prefix="比例_"
+  )%>%
+  mutate(
+    增加幅度=`比例_2025`-`比例_2011`
+  )%>%
+  arrange(desc(增加幅度))
+city_age_change
+
+#8.各縣市老年人口比例增幅圖
+p_city_age_change<-ggplot(
+  city_age_change,
+  aes(
+    x=reorder(區域別,增加幅度),
+    y=增加幅度
+  )
+)+
+  geom_col()+
+  coord_flip()+
+  labs(
+    title="2011-2025年各縣市老年人口比例增幅",
+    x="縣市",
+    y="增加幅度(百分點)"
+  )+
+  theme_minimal()
+p_city_age_change
+ggsave(
+  filename="output/figures/city_aging_change.png",
+  plot=p_city_age_change,
+  width=10,
+  height=7,
+  dpi=300
+)
+
+#9.匯出分析結果表
+readr::write_excel_csv(
+  national_age,
+  "output/tables/national_age.csv"
+)
+
+readr::write_excel_csv(
+  city_age_2025,
+  "output/tables/city_age_2025.csv"
+)
+
+readr::write_excel_csv(
+  city_age_trend,
+  "output/tables/city_age_trend.csv"
+)
+
+readr::write_excel_csv(
+  city_age_change,
+  "output/tables/city_age_change.csv"
+)

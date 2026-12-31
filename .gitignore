@@ -1,0 +1,23 @@
+# R / RStudio 暫存檔
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# 作業系統檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 暫存檔
+*.tmp
+*.log
+~$*
+
+# R Markdown / Quarto 暫存
+*_cache/
+*_files/
+
+# 個人設定與敏感資訊
+.env
+.Renviron
